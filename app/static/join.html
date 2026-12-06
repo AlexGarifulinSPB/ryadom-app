@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E0D0C" />
+  <title>Рядом — Приглашение в круг поддержки</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.2.2" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="app-shell guest-shell">
+    <header class="topbar">
+      <div class="brand-pill">
+        <div class="brand-dot">🤍</div>
+        <div>
+          <div class="brand-title">Рядом</div>
+          <div class="brand-sub">Приглашение в тёплый круг</div>
+        </div>
+      </div>
+      <a href="/" class="btn btn-sm btn-ghost">Мой круг</a>
+    </header>
+
+    <section id="joinLoading" class="card">
+      <div class="muted">Открываем приглашение...</div>
+    </section>
+
+    <section id="joinError" class="card hidden">
+      <h2>Приглашение не найдено</h2>
+      <p class="muted" style="margin-top: 8px;">Ссылка устарела или была изменена.</p>
+      <a href="/" class="btn btn-primary" style="margin-top: 12px;">Создать свой круг поддержки</a>
+    </section>
+
+    <section id="joinCard" class="card hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="row">
+        <div class="avatar-chip" id="inviterEmoji">🤍</div>
+        <div>
+          <h1 id="inviterHeadline" style="font-size: 21px;">Приглашение в близкий круг</h1>
+          <div class="kind-tag" id="orbitBadge" style="margin-top: 4px; display: inline-block;">Близкий круг</div>
+        </div>
+      </div>
+      <p class="muted" style="margin: 0;">
+        Когда человеку рядом станет непросто, ты получишь тихий сигнал без лишних расспросов и сможешь поддержать его голосом, кружочком или парой тёплых слов.
+      </p>
+
+      <form id="acceptForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="muted">Твоё имя на карте друзей:</span>
+          <input id="acceptNameInput" class="input" type="text" maxlength="40" required />
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="muted">Твой Telegram @username (необязательно):</span>
+          <input id="acceptTgInput" class="input" type="text" maxlength="64" placeholder="@username" />
+        </label>
+        <button id="acceptBtn" type="submit" class="sos-btn" style="min-height: 56px; animation: none;">
+          <span>🫶</span>
+          <span>Я рядом — принять приглашение</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="joinDoneCard" class="card hidden" style="text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;">
+      <div style="font-size: 46px;">🫶</div>
+      <h2>Ты в кругу поддержки</h2>
+      <p class="muted" style="margin: 0;" id="joinDoneSub">
+        Спасибо, что ты рядом. Теперь вы в одном тёплом круге.
+      </p>
+      <a href="/" class="btn btn-primary" style="width: 100%;">Собрать свой круг близких</a>
+    </section>
+  </main>
+
+  <script src="/static/join.js?v=0.2.2"></script>
+</body>
+</html>

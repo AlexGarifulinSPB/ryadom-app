@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E0D0C" />
+  <title>Рядом — Поддержать близкого</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.2.2" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="app-shell guest-shell">
+    <header class="topbar">
+      <div class="brand-pill">
+        <div class="brand-dot">🤍</div>
+        <div>
+          <div class="brand-title">Рядом</div>
+          <div class="brand-sub">Тихая поддержка без регистрации</div>
+        </div>
+      </div>
+      <a href="/" class="btn btn-sm btn-ghost">Мой круг</a>
+    </header>
+
+    <section id="loadingCard" class="card">
+      <div class="muted">Открываем комнату поддержки...</div>
+    </section>
+
+    <section id="errorCard" class="card hidden">
+      <h2>Ссылка не найдена</h2>
+      <p class="muted" style="margin-top: 8px;">Возможно, она устарела или была скопирована не полностью.</p>
+      <a href="/" class="btn btn-primary" style="margin-top: 12px;">Создать свой круг поддержки</a>
+    </section>
+
+    <section id="guestFormSection" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="row">
+          <div class="avatar-chip" id="authorEmoji">🤍</div>
+          <div>
+            <h1 id="authorHeadline" style="font-size: 21px;">Близкому сейчас непросто</h1>
+            <div class="kind-tag" id="moodBadge" style="margin-top: 4px; display: inline-block;">Просто обнимите</div>
+          </div>
+        </div>
+        <div id="authorNoteBox" class="card-soft hidden" style="font-style: italic;"></div>
+        <div class="muted">
+          Не нужно устраивать долгий допрос «что случилось?». Просто пришли 15 секунд тепла — они навсегда останутся в личной копилке.
+        </div>
+      </div>
+
+      <form id="replyForm" class="card" style="display: flex; flex-direction: column; gap: 14px;">
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="muted">Как тебя подписать?</span>
+          <div class="row">
+            <input id="guestFriendName" class="input grow" type="text" maxlength="40" placeholder="Например, Даша" required />
+            <select id="guestFriendEmoji" class="select" style="width: 82px;">
+              <option value="🤍">🤍</option>
+              <option value="🫂">🫂</option>
+              <option value="☕">☕</option>
+              <option value="🌿">🌿</option>
+              <option value="✨">✨</option>
+            </select>
+          </div>
+        </label>
+
+        <div>
+          <div class="muted" style="margin-bottom: 8px;">Выбери формат тепла:</div>
+          <div class="row-wrap">
+            <button type="button" class="pill-btn kind-pick active grow" data-kind="text">💬 Слова</button>
+            <button type="button" class="pill-btn kind-pick grow" data-kind="voice">🎙️ Голос</button>
+            <button type="button" class="pill-btn kind-pick grow" data-kind="video_circle">🎥 Кружочек</button>
+            <button type="button" class="pill-btn kind-pick grow" data-kind="photo">🖼️ Фото</button>
+          </div>
+        </div>
+
+        <!-- Text Mode -->
+        <div id="modeTextBox" style="display: flex; flex-direction: column; gap: 8px;">
+          <textarea id="replyTextInput" class="textarea" maxlength="800" placeholder="Напиши пару тёплых слов или напоминание, что вы рядом..."></textarea>
+        </div>
+
+        <!-- Voice Mode -->
+        <div id="modeVoiceBox" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="card-soft" style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="row" style="justify-content: space-between;">
+              <span id="voiceStatus">Нажми, чтобы записать голос</span>
+              <span id="voiceTimer" class="kind-tag">00:00</span>
+            </div>
+            <div class="row-wrap">
+              <button id="voiceRecordBtn" type="button" class="btn btn-primary grow">🎙️ Начать запись</button>
+              <button id="voiceStopBtn" type="button" class="btn hidden grow"><span class="rec-dot"></span> Остановить</button>
+            </div>
+            <audio id="voicePreview" class="hidden" controls playsinline></audio>
+            <label class="btn btn-ghost btn-sm" style="cursor: pointer;">
+              Или выбрать аудиофайл с телефона
+              <input id="voiceFileFallback" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Video Circle Mode -->
+        <div id="modeVideoBox" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="card-soft" style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+            <div class="video-circle-wrap">
+              <video id="circleLivePreview" autoplay muted playsinline></video>
+              <video id="circleRecordedPreview" class="hidden" controls playsinline></video>
+            </div>
+            <div class="row" style="width: 100%; justify-content: space-between;">
+              <span id="videoStatus" class="muted">До 30 секунд в кружочке</span>
+              <span id="videoTimer" class="kind-tag">00:00</span>
+            </div>
+            <div class="row-wrap" style="width: 100%;">
+              <button id="videoStartBtn" type="button" class="btn btn-primary grow">🎥 Записать кружочек</button>
+              <button id="videoStopBtn" type="button" class="btn hidden grow"><span class="rec-dot"></span> Готово</button>
+            </div>
+            <label class="btn btn-ghost btn-sm" style="width: 100%; cursor: pointer;">
+              Или снять / выбрать видео с камеры
+              <input id="videoFileFallback" type="file" accept="video/*" capture="user" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Photo Mode -->
+        <div id="modePhotoBox" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+          <label class="btn" style="cursor: pointer;">
+            📷 Выбрать фото или сделать снимок
+            <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+          </label>
+          <img id="photoPreviewImg" class="photo-preview hidden" alt="Предпросмотр открытки" />
+        </div>
+
+        <div id="captionOptionalBox" class="hidden">
+          <input id="replyCaptionInput" class="input" type="text" maxlength="200" placeholder="Короткая подпись к ответу (необязательно)" />
+        </div>
+
+        <button id="submitReplyBtn" type="submit" class="sos-btn" style="min-height: 58px; animation: none;">
+          <span>🤍</span>
+          <span>Отправить тепло</span>
+        </button>
+      </form>
+    </section>
+
+    <section id="sentSuccessCard" class="card hidden" style="text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center;">
+      <div style="font-size: 46px;">🤍</div>
+      <h2>Твоё тепло дошло</h2>
+      <p class="muted" style="margin: 0;">
+        Оно бережно сохранилось в личной Копилке тепла — и поможет прямо сейчас, и согреет снова в другой сложный день.
+      </p>
+      <a href="/" class="btn btn-primary" style="width: 100%;">Собрать свой круг близких</a>
+      <button id="sendAnotherBtn" type="button" class="btn btn-ghost" style="width: 100%;">Отправить ещё одно тепло</button>
+    </section>
+  </main>
+
+  <script src="/static/reply.js?v=0.2.2"></script>
+</body>
+</html>

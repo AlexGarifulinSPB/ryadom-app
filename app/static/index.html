@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E0D0C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Рядом" />
+  <title>Рядом — Круг поддержки</title>
+  <!--RYADOM_OG_META-->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icon.svg" />
+  <link rel="stylesheet" href="/static/styles.css?v=0.3.3" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-pill">
+        <div class="brand-dot">🤍</div>
+        <div>
+          <div class="brand-title" id="headerTitle">Рядом</div>
+          <div class="brand-sub" id="headerSub">Тёплый круг без лишних слов</div>
+        </div>
+      </div>
+      <div class="row" style="gap: 6px;">
+        <button id="planBadgeBtn" class="plan-badge hidden" type="button">Free · 3 близких</button>
+        <button id="logoutTopBtn" class="btn btn-sm btn-ghost hidden" type="button" title="Выйти из аккаунта">Выйти</button>
+      </div>
+    </header>
+
+    <!-- Registration & Login Screen -->
+    <section id="onboardingView" class="card hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div>
+        <h1>Здесь не нужно подбирать слова</h1>
+        <p class="muted" style="margin: 8px 0 0;">
+          Пригласи близких зарегистрироваться один раз — они появятся на твоей карте друзей, а все сигналы и ответы тепла будут летать прямо внутри приложения.
+        </p>
+      </div>
+
+      <!-- Invite Banner if opened via /invite/<code> -->
+      <div id="inviterBanner" class="card-soft hidden" style="border-color: var(--accent);">
+        <div style="font-weight: 700; color: var(--accent);" id="inviterBannerTitle">Вас пригласили в близкий круг!</div>
+        <div class="muted" style="font-size: 13px; margin-top: 4px;">
+          Создайте аккаунт или войдите — вы автоматически появитесь друг у друга в друзьях.
+        </div>
+      </div>
+
+      <!-- Telegram Sign-In Block (shown automatically when bot token is configured) -->
+      <div id="tgAuthBox" class="card-soft hidden" style="display: flex; flex-direction: column; gap: 10px;">
+        <div style="font-weight: 600;">Вход через Telegram</div>
+        <button id="tgDeeplinkBtn" class="btn btn-primary" type="button">
+          ✈️ Войти через Telegram в 1 тап
+        </button>
+        <div id="tgWidgetMount"></div>
+        <div id="tgHintText" class="muted" style="font-size: 13px;">Мгновенный вход без паролей.</div>
+      </div>
+
+      <!-- Auth Tabs: Register / Login -->
+      <div class="auth-tabs">
+        <button type="button" id="tabBtnRegister" class="pill-btn active" style="border: none;">Регистрация</button>
+        <button type="button" id="tabBtnLogin" class="pill-btn" style="border: none;">Уже есть аккаунт</button>
+      </div>
+
+      <!-- Register Form -->
+      <form id="registerForm" style="display: flex; flex-direction: column; gap: 10px;">
+        <input id="regNameInput" class="input" type="text" maxlength="40" placeholder="Твоё имя (например, Саша)" required />
+        <input id="regLoginInput" class="input" type="text" maxlength="64" placeholder="Телефон (+7...) или @никнейм" autocomplete="username" required />
+        <input id="regPasswordInput" class="input" type="password" minlength="4" maxlength="128" placeholder="Придумай пароль (от 4 символов)" autocomplete="new-password" required />
+        <div class="row-wrap">
+          <span class="muted" style="font-size: 13px; margin-right: 4px;">Твой знак:</span>
+          <button type="button" class="pill-btn emoji-pick active" data-emoji="🤍">🤍</button>
+          <button type="button" class="pill-btn emoji-pick" data-emoji="✨">✨</button>
+          <button type="button" class="pill-btn emoji-pick" data-emoji="☕">☕</button>
+          <button type="button" class="pill-btn emoji-pick" data-emoji="🌿">🌿</button>
+          <button type="button" class="pill-btn emoji-pick" data-emoji="🌙">🌙</button>
+        </div>
+        <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+      </form>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+        <input id="loginIdInput" class="input" type="text" maxlength="64" placeholder="Телефон (+7...) или @никнейм" autocomplete="username" required />
+        <input id="loginPasswordInput" class="input" type="password" minlength="4" maxlength="128" placeholder="Пароль" autocomplete="current-password" required />
+        <button class="btn btn-primary" type="submit">Войти в мой круг</button>
+      </form>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 10px;">
+        <button id="startDemoBtn" class="btn btn-ghost" style="width: 100%;" type="button">
+          ✨ Открыть демо-пример с готовыми друзьями
+        </button>
+      </div>
+    </section>
+
+    <!-- Tab 1: Home / Orbit Map / In-App Signal -->
+    <section id="tabHome" class="hidden" style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2>Карта близких</h2>
+            <div class="muted" id="orbitSummary">Кому улетит сигнал внутри приложения</div>
+          </div>
+          <button id="goCircleQuickBtn" class="btn btn-sm btn-ghost" type="button">+ Друзья</button>
+        </div>
+
+        <div id="orbitStage" class="orbit-stage" aria-label="Карта орбит друзей">
+          <div class="orbit-ring orbit-ring-3" data-orbit="3" title="Орбита 3 · Тёплый круг"></div>
+          <div class="orbit-ring orbit-ring-2 active" data-orbit="2" title="Орбита 2 · Близкие друзья"></div>
+          <div class="orbit-ring orbit-ring-1" data-orbit="1" title="Орбита 1 · Самый родной"></div>
+          <div class="orbit-center">
+            <span id="centerEmoji">🤍</span>
+            <span id="centerName">Я</span>
+          </div>
+          <div id="orbitNodesLayer"></div>
+        </div>
+
+        <div class="orbit-pills">
+          <button type="button" class="pill-btn orbit-select" data-orbit="1">1 · Самый родной</button>
+          <button type="button" class="pill-btn orbit-select active" data-orbit="2">2 · Близкие</button>
+          <button type="button" class="pill-btn orbit-select" data-orbit="3">3 · Весь круг</button>
+        </div>
+        <div class="muted" style="font-size: 12.5px; text-align: center; margin-top: 8px;">
+          Нажми на орбиту или тапни по конкретным друзьям на карте, чтобы выбрать получателей
+        </div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <h3>Как ты себя сейчас чувствуешь?</h3>
+        <div class="mood-grid">
+          <button type="button" class="mood-btn active" data-mood="hug">
+            <span>🫂</span>
+            <span>Обнимите</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="voices">
+            <span>🎙️</span>
+            <span>Нужны голоса</span>
+          </button>
+          <button type="button" class="mood-btn" data-mood="sos">
+            <span>🕯️</span>
+            <span>Очень тяжело</span>
+          </button>
+        </div>
+        <textarea id="momentNoteInput" class="textarea" maxlength="280" placeholder="Необязательно: пару слов для друзей (например, «накрыло после тяжёлого дня, просто побудьте рядом»)"></textarea>
+        <div class="sos-wrap">
+          <button id="sendSignalBtn" class="sos-btn" type="button">
+            <span>🤍</span>
+            <span>Мне сейчас непросто</span>
+          </button>
+          <div class="muted" id="targetHint" style="text-align: center;">Сигнал улетит прямо внутри приложения выбранным друзьям</div>
+        </div>
+      </div>
+
+      <div id="activeMomentCard" class="card hidden" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="row" style="justify-content: space-between;">
+          <h3 id="activeMomentHeadline">Сигнал отправлен друзьям</h3>
+          <span class="kind-tag" id="activeMomentRepliesCount">Ответов: 0</span>
+        </div>
+        <div class="muted" id="activeMomentDesc"></div>
+        <div id="noFriendsHintBox" class="row-wrap hidden">
+          <button id="goInviteFriendsBtn" class="btn btn-primary grow" type="button">Пригласить друзей в приложение</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Incoming Signals from Friends ("Кому я нужен сейчас") -->
+    <section id="tabInbox" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2>Кому я нужен сейчас</h2>
+            <div class="muted">Сигналы от твоих друзей внутри приложения</div>
+          </div>
+          <button id="enablePushBtn" class="btn btn-sm btn-ghost" type="button">🔔 Уведомления</button>
+        </div>
+      </div>
+
+      <div id="inboxList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </section>
+
+    <!-- Tab 3: Warmth Capsule ("Тут тепло") -->
+    <section id="tabCapsule" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2>Тут тепло</h2>
+            <div class="muted">Все голоса, кружочки и тёплые слова от твоих друзей</div>
+          </div>
+          <button id="randomWarmthBtn" class="btn btn-sm btn-primary" type="button">✨ Случайное</button>
+        </div>
+        <div class="row-wrap" id="capsuleFilterRow">
+          <button type="button" class="pill-btn capsule-filter active" data-kind="">Всё тепло</button>
+          <button type="button" class="pill-btn capsule-filter" data-kind="voice">Голос</button>
+          <button type="button" class="pill-btn capsule-filter" data-kind="video_circle">Кружочки</button>
+          <button type="button" class="pill-btn capsule-filter" data-kind="photo">Фото</button>
+          <button type="button" class="pill-btn capsule-filter" data-kind="text">Слова</button>
+        </div>
+      </div>
+
+      <div id="spotlightWarmthCard" class="card hidden" style="border-color: var(--accent);"></div>
+      <div id="capsuleList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+    </section>
+
+    <!-- Tab 4: Friends, Registration Invites & Contacts -->
+    <section id="tabCircle" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <!-- Primary 1-Time Registration Invite Card -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px; border-color: var(--border-strong);">
+        <h3>1. Пригласить друга зарегистрироваться</h3>
+        <div class="muted">
+          Отправь эту ссылку близкому человеку один раз. Как только он зарегистрируется — он автоматически появится у тебя в друзьях, и все сигналы будут приходить внутри приложения:
+        </div>
+        <div class="card-soft" style="word-break: break-all; font-size: 13px;" id="myInviteUrlBox"></div>
+        <div class="row-wrap">
+          <button id="shareAppInviteTgBtn" class="btn btn-primary grow" type="button">✈️ Отправить в Telegram</button>
+          <button id="shareAppInviteNativeBtn" class="btn grow" type="button">Поделиться</button>
+          <button id="copyAppInviteBtn" class="btn btn-ghost" type="button">Копировать</button>
+        </div>
+      </div>
+
+      <!-- Find Already Registered Friend -->
+      <form id="findRegisteredFriendForm" class="card" style="display: flex; flex-direction: column; gap: 10px;">
+        <h3>Найти друга, который уже в «Рядом»</h3>
+        <div class="row">
+          <input id="findFriendQueryInput" class="input grow" type="text" maxlength="64" placeholder="Телефон (+7...) или @никнейм друга" required />
+          <select id="findFriendOrbitSelect" class="select" style="width: 125px;">
+            <option value="1">Орбита 1</option>
+            <option value="2" selected>Орбита 2</option>
+            <option value="3">Орбита 3</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Найти и добавить в круг</button>
+      </form>
+
+      <!-- Current Friends List -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <h2>Мои друзья</h2>
+            <div class="muted" id="circleLimitInfo">Бесплатный круг: до 3 близких</div>
+          </div>
+          <button id="openPaywallBtn" class="btn btn-sm" type="button">Тариф Plus</button>
+        </div>
+        <div id="friendsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+      </div>
+
+      <!-- Contacts Scanner -->
+      <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+        <h3>Найти друзей из контактов телефона</h3>
+        <div class="muted">
+          Проверим по защищённому хэшу номера, кто из твоей телефонной книги уже зарегистрирован в «Рядом».
+        </div>
+        <div class="row-wrap">
+          <button id="scanNativeContactsBtn" class="btn grow" type="button">📱 Сканировать контакты</button>
+          <label class="btn grow" style="cursor: pointer;">
+            📇 Импорт .vcf (iPhone)
+            <input id="vcfFileInput" type="file" accept=".vcf,text/vcard,text/x-vcard" class="hidden" />
+          </label>
+        </div>
+        <div id="contactMatchesBox" class="hidden" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+
+      <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+        <h3>Оформление и профиль</h3>
+        <div class="row-wrap">
+          <button id="toggleThemeBtn" class="btn grow" type="button">Тема: Тёплый обсидиан</button>
+          <button id="seedDemoInsideBtn" class="btn grow" type="button">Загрузить демо-примеры</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation (4 Tabs) -->
+  <nav id="bottomNav" class="bottom-nav hidden" aria-label="Навигация">
+    <button type="button" class="nav-btn active" data-tab="home">
+      <span>🤍</span>
+      <span>Рядом</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="inbox">
+      <span>🔔</span>
+      <span>Сигналы</span>
+      <span id="inboxBadge" class="nav-badge hidden">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="capsule">
+      <span>✨</span>
+      <span>Тут тепло</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="circle">
+      <span>🫶</span>
+      <span>Друзья</span>
+    </button>
+  </nav>
+
+  <!-- In-App Reply Composer Modal (for replying to a friend right inside the app!) -->
+  <div id="inAppReplyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="row" style="justify-content: space-between;">
+        <h2 id="replyModalTitle">Поддержать друга</h2>
+        <button id="closeReplyModalBtn" class="btn btn-sm btn-ghost" type="button">✕</button>
+      </div>
+      <div class="muted" id="replyModalSub">Твой ответ сразу появится у друга в «Тут тепло».</div>
+
+      <div class="row-wrap">
+        <button type="button" class="pill-btn inapp-kind-pick active grow" data-kind="text">💬 Слова</button>
+        <button type="button" class="pill-btn inapp-kind-pick grow" data-kind="voice">🎙️ Голос</button>
+        <button type="button" class="pill-btn inapp-kind-pick grow" data-kind="video_circle">🎥 Кружочек</button>
+        <button type="button" class="pill-btn inapp-kind-pick grow" data-kind="photo">🖼️ Фото</button>
+      </div>
+
+      <div id="inAppTextBox">
+        <textarea id="inAppReplyText" class="textarea" maxlength="800" placeholder="Напиши тёплые слова поддержки..."></textarea>
+      </div>
+
+      <div id="inAppVoiceBox" class="hidden card-soft" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="row" style="justify-content: space-between;">
+          <span id="inAppVoiceStatus">Запиши голосовое сообщение</span>
+          <span id="inAppVoiceTimer" class="kind-tag">00:00</span>
+        </div>
+        <div class="row-wrap">
+          <button id="inAppVoiceRecBtn" type="button" class="btn btn-primary grow">🎙️ Начать запись</button>
+          <button id="inAppVoiceStopBtn" type="button" class="btn hidden grow"><span class="rec-dot"></span> Остановить</button>
+        </div>
+        <audio id="inAppVoicePreview" class="hidden" controls playsinline></audio>
+        <label class="btn btn-ghost btn-sm" style="cursor: pointer;">
+          Или выбрать аудиофайл
+          <input id="inAppVoiceFile" type="file" accept="audio/*" class="hidden" />
+        </label>
+      </div>
+
+      <div id="inAppVideoBox" class="hidden card-soft" style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+        <div class="video-circle-wrap">
+          <video id="inAppVideoLive" autoplay muted playsinline></video>
+          <video id="inAppVideoPreview" class="hidden" controls playsinline></video>
+        </div>
+        <div class="row" style="width: 100%; justify-content: space-between;">
+          <span id="inAppVideoStatus" class="muted">Кружочек до 30 сек</span>
+          <span id="inAppVideoTimer" class="kind-tag">00:00</span>
+        </div>
+        <div class="row-wrap" style="width: 100%;">
+          <button id="inAppVideoRecBtn" type="button" class="btn btn-primary grow">🎥 Записать кружочек</button>
+          <button id="inAppVideoStopBtn" type="button" class="btn hidden grow"><span class="rec-dot"></span> Готово</button>
+        </div>
+        <label class="btn btn-ghost btn-sm" style="width: 100%; cursor: pointer;">
+          Или снять / выбрать видео
+          <input id="inAppVideoFile" type="file" accept="video/*" capture="user" class="hidden" />
+        </label>
+      </div>
+
+      <div id="inAppPhotoBox" class="hidden" style="display: flex; flex-direction: column; gap: 10px;">
+        <label class="btn" style="cursor: pointer;">
+          📷 Выбрать фото или открытку
+          <input id="inAppPhotoFile" type="file" accept="image/*" class="hidden" />
+        </label>
+        <img id="inAppPhotoPreview" class="photo-preview hidden" alt="Предпросмотр" />
+      </div>
+
+      <input id="inAppCaptionInput" class="input hidden" type="text" maxlength="200" placeholder="Короткая подпись (необязательно)" />
+
+      <button id="sendInAppReplyBtn" type="button" class="sos-btn" style="min-height: 54px; animation: none;">
+        <span>🤍</span>
+        <span>Отправить тепло внутри приложения</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Freemium Paywall Sheet -->
+  <div id="paywallModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="row" style="justify-content: space-between;">
+        <h2>Тёплый дом · Plus</h2>
+        <button id="closePaywallBtn" class="btn btn-sm btn-ghost" type="button">✕</button>
+      </div>
+      <p class="muted" style="margin: 0;">
+        Базовая забота всегда бесплатна (до 3 самых близких людей). Подписка <b>Plus (199 ₽ / мес)</b> развивает сервис и открывает весь круг:
+      </p>
+      <div class="card-soft" style="display: flex; flex-direction: column; gap: 8px; font-size: 14px;">
+        <div>✦ Безлимитная карта друзей на всех 3 орбитах</div>
+        <div>✦ Неограниченный архив кружочков и голосовых в Копилке тепла</div>
+        <div>✦ Умный подбор тёплых напоминаний в трудные вечера</div>
+      </div>
+      <button id="activatePlusDemoBtn" class="btn btn-primary" type="button">Включить демо-Plus бесплатно</button>
+    </div>
+  </div>
+
+  <!--RYADOM_BOOTSTRAP-->
+  <script src="/static/media.js?v=0.3.3"></script>
+  <script src="/static/app.js?v=0.3.3"></script>
+</body>
+</html>

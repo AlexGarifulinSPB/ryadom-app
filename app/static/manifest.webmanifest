@@ -1,0 +1,18 @@
+{
+  "name": "Рядом — Круг поддержки",
+  "short_name": "Рядом",
+  "description": "Тихий сигнал близким, когда нужна поддержка, и личная Копилка тепла.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E0D0C",
+  "theme_color": "#0E0D0C",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
